@@ -1,0 +1,108 @@
+﻿@inject NavigationManager navigationManager
+@inject LibroService LibroService
+@inject TipoLibroService tipoLibroService
+<h2>@titulo</h2>
+<EditForm Model="@oLibroFromCLS" OnValidSubmit="@guardar">
+    <DataAnnotationsValidator />
+    <div class="mt-3">
+        <label>Id Libro</label>
+        <InputNumber readonly class="form-control" @bind-Value="oLibroFromCLS.idLibro" />
+        <ValidationMessage For="(() => oLibroFromCLS.idLibro)" />
+    </div>
+    <div class="mt-3">
+        <label>Titulo</label>
+        <InputText class="form-control" @bind-Value="oLibroFromCLS.titulo" />
+        <ValidationMessage For="(() => oLibroFromCLS.titulo)" />
+    </div>
+    <div class="mt-3">
+        <label>Seleccione Tipo De Libro</label>
+        <InputSelect class="form-control" @bind-Value="oLibroFromCLS.IdTipoLibro">
+            <option value="">-- Seleccione --</option>
+            @foreach (var item in listatipo)
+            {
+                <option value="@item.IdTipoLibro">@item.NombreTipoLibro</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="(() => oLibroFromCLS.IdTipoLibro)"/>
+    </div>
+    <div class="mt-3">
+        <label>Resumen</label>
+        <InputTextArea class="form-control" @bind-Value="oLibroFromCLS.resumen" />
+        <ValidationMessage For="(() => oLibroFromCLS.resumen)" />
+    </div>
+    <div class="mt-3">
+        <img src="@imagePreview" alt="Image Preview" width="150" height="150" style="border:1px solid"/>
+    </div>
+    <div class="mt-2">
+        <InputFile OnChange="HandleSelected" accept="image/*"/>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-success">Guardar</button>
+        <button class="btn btn-danger" @onclick="@regresar">Regresar</button>
+    </div>
+</EditForm>
+
+@code {
+
+    private string? imagePreview = "/img/default.png";
+
+
+    private async Task HandleSelected(InputFileChangeEventArgs e)
+    {
+        // Obtener el archivo seleccionado
+        var file = e.File;
+
+        if(file != null)
+        {
+            // Leer la imagen como byte[] 
+            var buffer = new byte[file.Size];
+            await file.OpenReadStream().ReadAsync(buffer);
+
+            //Convertir la imagen a base64 para mostrarla como una URL
+            imagePreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer)}";
+
+            oLibroFromCLS.image = buffer;
+        }
+    }
+
+    public LibroFormCLS oLibroFromCLS { get; set; } = new LibroFormCLS();
+
+    [Parameter]
+    public int idLibro { get; set; }
+
+    public string titulo { get; set; } = "";
+
+    public List<TipoLibroCLS> listatipo { get; set; } = new List<TipoLibroCLS>();
+
+    protected override Task OnInitializedAsync()
+    {
+        listatipo = tipoLibroService.listarTipoLibros();
+
+        if (idLibro == 0)
+        {
+            titulo = "Agregar Libro";
+        }
+        else
+        {
+            titulo = "Editar Libro";
+            oLibroFromCLS = LibroService.RecuperarLibroPorId(idLibro);
+            if (oLibroFromCLS.image != null)
+            {
+                imagePreview = "data:image/png;base64," + Convert.ToBase64String(oLibroFromCLS.image);
+            }
+        }
+        return base.OnInitializedAsync();
+    }
+
+    private void guardar()
+    {
+       
+            LibroService.guardarLibro(oLibroFromCLS);
+            navigationManager.NavigateTo("libro");
+        
+    }
+    private void regresar()
+    {
+        navigationManager.NavigateTo("libro");
+    }
+}
